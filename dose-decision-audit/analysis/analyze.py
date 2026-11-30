@@ -225,6 +225,29 @@ GPT re-run writes to output-gpt-corrections.md /
 output-gpt-corrections-i3.md and never overwrites output.md /
 output-i3-sensitivity.md.
 
+Gemini reconciliation (30 Nov 2026): pass --adjudicated-csv with
+the path to validation/adjudicated-values-gemini-reconciliation.csv,
+which is the GPT-corrections CSV plus the Gemini-verified
+corrections, each marked "[GEMINI RECONCILIATION]" in the CSV.
+apply_adjudicated_overrides() detects the marker and applies the
+Gemini block AFTER the GPT block (so the talquetamab reversal undoes
+the GPT correction on the same rows). The block VOIDS PK values that
+are ineligible (_clear_pk: talquetamab cohorts 111/113 — the p.74
+Cmax values are PopPK-simulated, not observed; mobocertinib cohort
+47 — the 120 mg Cmax,ss has no N and no observed label), SETS the
+adagrasib 400 mg BID response to the confirmed ORR 50.0% (2/4)
+(_set_response on cohort 20), and INSERTS the tarlatamab Table 63
+observed Cycle 2 PK (6 regimens, N>=4) and Table 14 response (4 new
+cohorts) as new rows (10 rows; the cohort-row count goes 273 -> 283).
+The 10 mg Cmax 4.3 on cohort 119 is voided (superseded by Table 63
+geometric-mean Cmax 2.80). Pemigatinib, avapritinib, asciminib,
+amivantamab, revumenib, inavolisib, elranatamab, epcoritamab and
+belzutifan are verified with no row changes (see
+validation/gemini-reconciliation-report.md and design doc §19). The
+Gemini re-run writes to output-gemini-reconciliation.md /
+output-gemini-reconciliation-i3.md and never overwrites the earlier
+outputs.
+
 Usage:
   python3 analyze.py [--db PATH] [--output PATH] [--i3-sensitivity]
                      [--adjudicated-csv PATH]
@@ -587,6 +610,20 @@ def apply_adjudicated_overrides(conn, csv_path):
                    or "[GPT CORRECTION]" in
                    (r.get("adjudication_notes") or "")
                    for r in rows)
+    # Gemini reconciliation (30 Nov 2026): the combined CSV
+    # (validation/adjudicated-values-gemini-reconciliation.csv)
+    # carries the validation values plus the GPT corrections plus
+    # the Gemini-verified corrections, marked
+    # "[GEMINI RECONCILIATION]" in per_dose_pk / adjudication_notes.
+    # The cohort-level values are implemented in the Gemini block
+    # below, in the same pattern as the validation and GPT blocks.
+    # Detection by marker keeps a plain validation re-run and a
+    # GPT-corrections re-run free of the Gemini corrections.
+    gemini_mode = any("[GEMINI RECONCILIATION]"
+                      in (r.get("per_dose_pk") or "")
+                      or "[GEMINI RECONCILIATION]" in
+                      (r.get("adjudication_notes") or "")
+                      for r in rows)
     cur = conn.cursor()
     # Adjudicated program-level fields live in two new columns on the
     # temp copy: dlt_window_stated (1 = the window is STATED in the
@@ -670,6 +707,43 @@ def apply_adjudicated_overrides(conn, csv_path):
             "(?,?,?,?,?,?,?,?,?,?,?)",
             (program, dose_label, dose_mg, dose_unit, dose_regimen,
              cohort_type, cmax, auc, auc_interval, pk_day,
+             source_table))
+        return cur.lastrowid
+
+    def _clear_pk(cohort_id):
+        """Void a PK value (set Cmax and AUC to NULL). Used when a
+        previously set value is found to be ineligible (PopPK-
+        simulated, or a narrative value with no N and no observed
+        label). The row keeps its response and DLT data; pk_day and
+        auc_interval are left as documentation of what was voided."""
+        cur.execute("UPDATE cohorts SET cmax = NULL, auc = NULL "
+                    "WHERE cohort_id = ?", (cohort_id,))
+
+    def _set_response(cohort_id, orr_pct=None, n_orr=None, orr_n=None):
+        sets, vals = [], []
+        if orr_pct is not None:
+            sets.append("orr_pct = ?")
+            vals.append(orr_pct)
+        if n_orr is not None:
+            sets.append("n_orr = ?")
+            vals.append(n_orr)
+        if orr_n is not None:
+            sets.append("orr_n = ?")
+            vals.append(orr_n)
+        vals.append(cohort_id)
+        cur.execute(f"UPDATE cohorts SET {', '.join(sets)} "
+                    f"WHERE cohort_id = ?", vals)
+
+    def _insert_response_row(program, dose_mg, dose_unit, dose_regimen,
+                             dose_label, n_orr, orr_n, orr_pct,
+                             source_table=None):
+        cur.execute(
+            "INSERT INTO cohorts (program, dose_label, dose_mg, "
+            "dose_unit, dose_regimen, cohort_type, n_orr, orr_n, "
+            "orr_pct, response_endpoint, source_table) VALUES "
+            "(?,?,?,?,?,?,?,?,?,?,?)",
+            (program, dose_label, dose_mg, dose_unit, dose_regimen,
+             "phase1_escalation", n_orr, orr_n, orr_pct, "ORR",
              source_table))
         return cur.lastrowid
 
@@ -900,8 +974,134 @@ def apply_adjudicated_overrides(conn, csv_path):
                    "0.23 -> 0.277 (cohort 247; Table 20 value "
                    "supersedes §6.2.2.1 p.112, timing not stated). "
                    "Adjudicated 50 mg single-dose row untouched.")
+
+    # --- Gemini reconciliation (30 Nov 2026) ----------------------
+    # A complete 25/25 blinded source-page re-extraction (Gemini)
+    # was reconciled against this analysis; every value below was
+    # verified against the source FDA review PDF by direct page
+    # reads (see validation/gemini-reconciliation-report.md and
+    # design doc §19). This block runs AFTER the GPT block, so the
+    # talquetamab reversal below undoes the GPT correction on the
+    # same rows. The original database is never modified; all
+    # changes apply to the temp copy only.
+    if gemini_mode:
+        # TALQUETAMAB — the GPT correction's Cmax values are
+        # PopPK-SIMULATED, not observed PK. The p.74 "Accumulation
+        # and Drug Exposure" values (2,940 / 3,410 ng/mL) reproduce
+        # FDA Tables 34-35 (PDF pp.273-274) exactly, and those
+        # tables state "Exposure simulated in 392 MonumenTAL-1
+        # patients". Void the values on cohorts 111/113 (the rows
+        # keep their response data and their pk_day, which already
+        # said "popPK"). PK levels 2 -> 0; the "first classifiable
+        # biologic" claim is withdrawn; the §17 Table 14
+        # sensitivity is moot (no PK levels under both readings).
+        _clear_pk(111)
+        _clear_pk(113)
+        log.append("GEMINI reconciliation — talquetamab: voided Cmax "
+                   "on cohorts 111 (0.4 mg/kg QW, was 2.94 ug/mL) "
+                   "and 113 (0.8 mg/kg Q2W, was 3.41 ug/mL) — the "
+                   "p.74 values reproduce FDA Tables 34-35 (PDF "
+                   "pp.273-274), which state 'Exposure simulated in "
+                   "392 MonumenTAL-1 patients'; they are "
+                   "PopPK-simulated, not observed PK. The GPT "
+                   "correction is withdrawn. PK levels 2 -> 0.")
+        # MOBOCERTINIB — the 120 mg Cmax,ss 52.7 ng/mL (cohort 47)
+        # is stated "in patients" in narrative text (PDF p.91,
+        # printed p.90) with NO N and NO observed-vs-PopPK label;
+        # it is not counted as an observed PK level. PK levels
+        # 2 -> 1; the I3 justified call is withdrawn to
+        # indeterminate.
+        _clear_pk(47)
+        log.append("GEMINI reconciliation — mobocertinib: voided "
+                   "Cmax on cohort 47 (120 mg, was 0.0527 ug/mL) — "
+                   "narrative value, no N, no observed-vs-PopPK "
+                   "label (PDF pp.90-91). PK levels 2 -> 1; the I3 "
+                   "justified call is withdrawn.")
+        # ADAGRASIB — the 400 mg BID response (cohort 20) is the
+        # CONFIRMED ORR 50.0% (2/4), not the preliminary 66.7%
+        # (4/6) (FDA assessment, PDF p.93, printed p.92). N=4 is
+        # ineligible under the frozen n>=5 rule. No 400 mg BID PK
+        # exists in the DB: Table 51's 400 mg column is
+        # healthy-volunteer data (study 849-006), so there is no
+        # PK value to remove.
+        _set_response(20, orr_pct=50.0, n_orr=4, orr_n=2)
+        log.append("GEMINI reconciliation — adagrasib: set cohort 20 "
+                   "(400 mg BID) response to confirmed ORR 50.0% "
+                   "(2/4), superseding preliminary 66.7% (4/6) "
+                   "(FDA assessment, PDF p.93). N=4 is ineligible "
+                   "under the n>=5 rule. No 400 mg BID PK in the "
+                   "DB (Table 51's 400 mg column is healthy-"
+                   "volunteer data).")
+        # TARLATAMAB — Table 63 observed Cycle 2 PK (PDF p.277)
+        # and Table 14 response (PDF p.86). Step-up regimens are
+        # inserted at their target doses (D13); the regimen strings
+        # carry no frequency, matching the existing tarlatamab rows
+        # (all Q2W), so dose ordering is by dose_mg. Only the 6
+        # regimens with N>=4 are added; the review itself excludes
+        # the N=1 cohorts (0.003-0.1 mg) from its
+        # dose-proportionality assessment. AUCtau is in ug.day/mL
+        # (Q2W tau = 336 h); stored in ug.h/mL (x24) with
+        # auc_interval "0-336h (tau, Q2W)" so daily_auc() normalises
+        # per I5. The 10 mg row's adjudicated Cmax 4.3 (peak,
+        # p.94) is voided — Table 63's geometric-mean Cmax 2.80
+        # (N=19) supersedes it.
+        cur.execute("UPDATE cohorts SET cmax = NULL "
+                    "WHERE cohort_id = 119")
+        log.append("GEMINI reconciliation — tarlatamab: voided Cmax "
+                   "4.3 on cohort 119 (10 mg peak, p.94) — "
+                   "superseded by Table 63 geometric-mean Cmax "
+                   "2.80 (N=19).")
+        for dose, n_pk, cmax_v, auc_day in [
+                (0.3, 5, 0.056, 8.9), (1.0, 7, 0.23, 23.8),
+                (3.0, 5, 0.98, 106.0), (10.0, 19, 2.80, 242.0),
+                (30.0, 4, 9.3, 879.0), (100.0, 40, 25.1, 2830.0)]:
+            _insert_row("tarlatamab", dose, "mg", f"{dose:g} mg",
+                        f"{dose:g}_T63", "phase1_escalation",
+                        cmax=cmax_v, auc=auc_day * 24.0,
+                        auc_interval="0-336h (tau, Q2W)",
+                        pk_day="Cycle 2 (steady state, Table 63, "
+                               "observed patient values, "
+                               f"N={n_pk})",
+                        source_table="Table 63")
+        log.append("GEMINI reconciliation — tarlatamab: inserted "
+                   "Table 63 observed Cycle 2 PK at 0.3/1/3/10/30/"
+                   "100 mg (Cmax 0.056/0.23/0.98/2.80/9.3/25.1 "
+                   "ug/mL; AUCtau 8.9/23.8/106/242/879/2830 "
+                   "ug.day/mL = 213.6/571.2/2544/5808/21096/67920 "
+                   "ug.h/mL; N=5/7/5/19/4/40). Step-up regimens "
+                   "(1/3, 1/10, 1/30, 1/100) inserted at target "
+                   "doses (D13). N=1 rows (0.003-0.1 mg) not added "
+                   "— the review excludes them.")
+        for dose, n_orr, orr_n, orr_pct in [
+                (0.3, 9, 1, 11.1), (1.0, 8, 1, 12.5),
+                (3.0, 9, 4, 44.4), (30.0, 8, 1, 12.5)]:
+            _insert_response_row("tarlatamab", dose, "mg",
+                                 f"{dose:g} mg", f"{dose:g}_T14",
+                                 n_orr, orr_n, orr_pct,
+                                 source_table="Table 14")
+        log.append("GEMINI reconciliation — tarlatamab: inserted "
+                   "Table 14 response at 0.3 mg 11.1% (1/9), 1 mg "
+                   "12.5% (1/8), 3 mg 44.4% (4/9), 30 mg 12.5% "
+                   "(1/8) (reviewer's analysis, study 20160232). "
+                   "The 10 mg (33.3%, 8/24) and 100 mg (19.7%, "
+                   "15/76) values already in the DB match Table 14 "
+                   "and are untouched.")
+        # PEMIGATINIB / AVAPRITINIB / ASCIMINIB / AMIVANTAMAB /
+        # REVUMENIB / INAVOLISIB / ELRANATAMAB / EPCORITAMAB /
+        # BELZUTIFAN / SELPERCATINIB / VORASIDENIB / SOTORASIB /
+        # ZANUBRUTINIB — verified, no row changes (see the
+        # reconciliation report for the per-program reasoning).
+        log.append("GEMINI reconciliation — no row changes for "
+                   "pemigatinib (Table 40 values already in the DB; "
+                   "Gemini misread nM as ng/mL), avapritinib "
+                   "(Table 67 arithmetic means; Table 61 retained), "
+                   "asciminib (Week 24 MMR retained), amivantamab, "
+                   "revumenib, inavolisib, elranatamab, epcoritamab, "
+                   "belzutifan (verified, no changes), or "
+                   "selpercatinib, vorasidenib, sotorasib, "
+                   "zanubrutinib (GPT corrections stand).")
     conn.commit()
-    return log, gpt_mode
+    return log, gpt_mode, gemini_mode
 
 
 
@@ -1611,14 +1811,15 @@ def main():
     adjudicated = bool(args.adjudicated_csv)
     override_log = []
     gpt_mode = False
+    gemini_mode = False
     if adjudicated:
         csv_path = Path(args.adjudicated_csv)
         if not csv_path.exists():
             print(f"adjudicated csv not found: {csv_path}",
                   file=sys.stderr)
             sys.exit(1)
-        override_log, gpt_mode = apply_adjudicated_overrides(conn,
-                                                             csv_path)
+        override_log, gpt_mode, gemini_mode = \
+            apply_adjudicated_overrides(conn, csv_path)
         _PK_METRIC_OVERRIDE.update(ADJUDICATED_PK_METRIC)
 
     cur = conn.cursor()
@@ -1934,6 +2135,16 @@ def main():
                     "corrections of 30 November 2026 (talquetamab, "
                     "selpercatinib, vorasidenib); see §13 and "
                     "`validation/gpt-corrections-report.md`.")
+        if gemini_mode:
+            hdr += (" This run also applies the Gemini reconciliation "
+                    "of 30 November 2026 (design doc §19): the "
+                    "talquetamab GPT correction is withdrawn "
+                    "(PopPK-simulated values), the mobocertinib "
+                    "120 mg value is voided (no N, no observed "
+                    "label), the adagrasib 400 mg response is the "
+                    "confirmed ORR, and the tarlatamab Table 63/14 "
+                    "values are added; see §13 and "
+                    "`validation/gemini-reconciliation-report.md`.")
         A(hdr)
     A("")
     if mode == "literal":
@@ -2318,7 +2529,8 @@ def main():
           "levels cannot be placed on the dose axis alongside its PK "
           "levels (RP2D variants under different CYP3A4-inhibitor "
           "conditions). Caveat: vorasidenib's PK and response levels "
-          "overlap at only one level (50 mg) — the rule counts "
+          "overlap at three levels (50, 100, and 200 mg) — the rule "
+          "counts "
           "levels independently, as the frozen evaluability rule "
           "does, which is why vorasidenib is classifiable for shape.")
     else:
@@ -2840,7 +3052,7 @@ def main():
           "different CYP3A4-inhibitor conditions). The count does "
           "not rise on non-overlapping levels, per the adjudication "
           "recommendation. Caveat: vorasidenib's PK and response "
-          "levels overlap at only one level (50 mg).")
+          "levels overlap at three levels (50, 100, and 200 mg).")
         A("- **Per-dose DLT counts complete 2 → 3 (confirmed).** "
           "Amivantamab joins epcoritamab and pirtobrutinib after "
           "the 1050 mg row-split merge (the single DLT belongs to "

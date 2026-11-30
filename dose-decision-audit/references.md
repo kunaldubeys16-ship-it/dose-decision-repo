@@ -119,6 +119,9 @@
 **33.** Glasmacher A, Garralda E, Gwaltney C, Rupalla K, Li C, Weber H. Dose optimization in cancer drug development: review and outcome of a multi-stakeholder workshop. *Eur J Cancer.* 2025;226:115593. (DOI not verified; see log.)
 *Support: multi-stakeholder workshop outcome on dose optimization — the consensus view from industry, academia, and regulators that the audit's findings will be read against.*
 
+**34.** Hochhaus A, le Coutre P, Milojkovic D, et al. ASC4OPT: asciminib treatment optimization study in patients with chronic myeloid leukemia in chronic phase previously treated with two or more tyrosine kinase inhibitors. *Leukemia.* 2026;40:1296-1305. doi:10.1038/s41375-026-02965-8.
+*Support: ASC4OPT follow-up comparison of the two approved asciminib schedules (40 mg BID vs 80 mg QD) — week-48 MMR 43.4% vs 35.4% in previously treated CML-CP; the second verified post-approval dose comparison in the audit, alongside sotorasib 960 vs 240 mg.*
+
 ---
 
 ## Verification log

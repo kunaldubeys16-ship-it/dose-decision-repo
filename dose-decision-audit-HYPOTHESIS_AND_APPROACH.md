@@ -748,3 +748,225 @@ blockquotes, and table rows). The Version 1 figure 6,847 was produced
 by a script whose exact tokenization could not be recovered; the same
 plain-split method gives 6,650 for Version 1, so the Version 2 figure
 is on the stated method.
+
+## 18. Wording corrections — 30 November 2026
+
+Two wording corrections from external review (GPT), applied to the manuscript as Version 3; no numbers, classifications, or thresholds change:
+
+1. Asciminib 80 mg once daily is described as an alternative schedule at the same daily dose (40 mg twice daily), not as a higher dose. The vorasidenib comparison in the same sentence (100 mg once daily versus the RP2D 50 mg once daily) is unchanged — that is a higher dose.
+2. Sotorasib is described in the prose as not meeting the study's prespecified justification criteria, rather than as "not justified". The primary-endpoint classification (not justified, 1 of 25) and all counts using the category label are unchanged; the change is wording only, to avoid implying a dose recommendation.
+
+Word count recounted: 7,261 (same plain-split method as §17).
+
+## 19. Gemini reconciliation — 30 November 2026
+
+An independent revision (Gemini, "Dose-selection-audit-V2-FINAL", 5,483 words)
+re-extracted all 25 FDA reviews from the rendered pages and reported different
+completeness numbers (primary 7/25, inclusive 10/25). Every Gemini claim used
+below was checked against the source FDA review PDF by reading the rendered page
+and checking the table's provenance (observed vs simulated, study, population,
+units). The reconciliation is data-level only: no frozen rule (§6, §12, §13)
+changes. Full per-program detail, source page citations, and sensitivities are
+in `dose-decision-audit/validation/gemini-reconciliation-report.md`. The
+adjudicated-values source is
+`dose-decision-audit/validation/adjudicated-values-gemini-reconciliation.csv`
+(the GPT-corrections CSV with the Gemini changes); outputs are
+`dose-decision-audit/analysis/output-gemini-reconciliation.md` (literal) and
+`output-gemini-reconciliation-i3.md` (I3). Cohort rows analysed: 283
+(273 + 10 tarlatamab inserts). The original sqlite was never modified
+(SHA-256 unchanged).
+
+### New numbers (Version 4)
+
+- Primary, literal frozen rule: justified 0, not justified 1 (sotorasib),
+  indeterminate 24 (96.0%), all reason (a) — **unchanged**. The primary is
+  driven by the DLT-window rule (§13), not by PK counts, so it is robust to
+  these data corrections.
+- I3 sensitivity: justified 2 (avapritinib, zanubrutinib), not justified 2
+  (sotorasib, tarlatamab), indeterminate 21. Programs flipping literal → I3:
+  3 of 4 determinate (was 4 of 5).
+- Shape: flat 0, rising 0, **inverted 1 (tarlatamab)**, mixed 3 (asciminib,
+  sotorasib, zanubrutinib), unclear 2 (avapritinib, vorasidenib), not evaluable
+  19. Classifiable programs: 6.
+- Completeness: per-dose PK ≥2 levels 12/25 (48.0%); per-dose response ≥2
+  levels 12/25 (48.0%); both ≥2 levels 6/25 (24.0%). DLT window stated 2/25;
+  per-dose DLT counts complete 3/25; decision milestone identifiable 2/25;
+  dose-lock recorded 6/25 (dated 4). Binding constraint: 13 of the 19
+  not-evaluable programs have ≤1 PK level.
+- FDA verdict 3/6/16/0, headline 9/25 — unchanged. MTD 5/14/6 — unchanged.
+  RP2D highest 5/24 — unchanged. Replication 8 pairs, median −3.7 pp —
+  unchanged. Shape agreement with stored labels 14/25 (was 13/25).
+
+### Adjudication decisions (each with reasoning and sensitivity)
+
+1. **Talquetamab — GPT correction withdrawn.** The p.74 Cmax values (2,940 /
+   3,410 ng/mL) match FDA Tables 34–35 (PDF pp.273–274) exactly, and those
+   tables state "Exposure simulated in 392 MonumenTAL-1 patients" — the p.74
+   table reproduces PopPK-simulated exposures, not observed PK. Both values
+   voided. PK levels 2 → 0; shape mixed → not evaluable; I3 justified →
+   indeterminate. The "first classifiable biologic" claim transfers to
+   tarlatamab. Sensitivity: none — there is no observed PK in the review at
+   any maintenance regimen.
+2. **Tarlatamab — Table 63 PK and Table 14 response added.** Table 63
+   (PDF p.277) is observed Cycle 2 PK (geometric means, no simulated-data
+   footnote): 10 dose rows, 6 with N≥4 added (0.3 mg N=5 Cmax 0.056 µg/mL
+   AUCtau 8.9 µg·day/mL; 1 mg N=7 0.23/23.8; 1/3 N=5 0.98/106; 1/10 N=19
+   2.80/242; 1/30 N=4 9.3/879; 1/100 N=40 25.1/2830). Q2W tau 336 h; AUCtau
+   stored ×24 with interval "0-336h (tau, Q2W)". Step-up regimens inserted at
+   target doses per D13. Table 14 (PDF p.86) response added at 0.3/1/3/30 mg
+   (10 and 100 mg already in the DB and matched exactly). The 10 mg row's
+   adjudicated Cmax 4.3 (peak, p.94) was voided — Table 63's geometric-mean
+   Cmax 2.80 (N=19) supersedes it. Shape inverted; I3 not justified (3 mg
+   44.4% vs RP2D 33.3%, +11.1 pp; no tolerability escape per §12/I7).
+   Sensitivity: the inverted call rests on a 9-patient cohort (3 mg, 4/9) and
+   the +11.1 pp difference is just above the frozen 10 pp threshold — one
+   fewer responder (3/9 = 33.3%) would remove the inversion. The N=1 Table 63
+   rows (0.003–0.1 mg) were NOT added; the review itself excludes them from
+   its dose-proportionality assessment, and adding them would not change any
+   count (they carry no evaluable response and no usable PK). Caveat: p.86
+   does not label Table 14's population as SCLC.
+3. **Pemigatinib — verified, no correction (unit trap).** Table 40 (PDF p.182,
+   printed p.181) is observed steady-state PK in cancer patients (Study 101)
+   at 4 regimens — but the values are in **nM**, not ng/mL (Cmax 79/162/236/421
+   nM). The DB's converted ng/mL values (38.5/79/115/205; AUC
+   512/814/1277/2023) are correct at MW 487.5 g/mol. Gemini mislabelled the
+   units; superseding with the nM numbers as ng/mL would have doubled the true
+   Cmax. No change; pemigatinib stays PK-only (4 PK, 0 response).
+4. **Adagrasib — response corrected to confirmed ORR; no PK to remove.**
+   Table 51 (PDF p.264): the 200 mg SD and 400 mg BID columns are healthy
+   subjects (study 849-006); only 600 mg is cancer patients (849-001). The DB
+   holds no 400 mg BID PK value, so nothing was removed. FDA assessment p.93
+   (printed p.92): 400 mg BID preliminary ORR 67% (4/6) vs confirmed ORR 50%
+   (2/4). The response was set to confirmed 50.0% (2/4, N=4 → ineligible under
+   N≥5), consistent with the manuscript's use of confirmed ORR elsewhere.
+   Sensitivity: if preliminary 4/6 were used, the cohort would qualify at
+   66.7% and adagrasib would have 1 evaluable response level — still not
+   classifiable (0 PK levels). No count changes.
+5. **Mobocertinib — 120 mg Cmax voided.** The 120 mg Cmax,ss 52.7 ng/mL is
+   stated "in patients" in narrative text (PDF p.91, printed p.90) with no N
+   and no observed-vs-PopPK label; the 160 mg value (70.4) is tabled
+   (Table 67, N=70). The 120 mg value was voided. PK levels 2 → 1 → not
+   classifiable; I3 justified withdrawn to indeterminate. Sensitivity: if the
+   120 mg value were counted as observed, mobocertinib would have 2 PK and 2
+   response levels (19.0% → 50.0%, +31.0 pp; exposure fold 1.34) — shape
+   mixed, and under I3 the RP2D (160 mg, maximal response and maximal
+   exposure) would meet clause (i) → I3-justified. The primary is unaffected
+   either way.
+6. **Asciminib — no value change; Week 24 MMR retained.** Table 15 (PDF p.102)
+   is a formal steady-state exposure table at 3 regimens with no simulated
+   label; the DB already matches it exactly (40 BID Cmax 0.793, AUC 5.262;
+   80 QD Cmax 1.781, AUC 15.112). Accepted as observed steady-state PK, with
+   the missing-N caveat recorded (Table 15 gives no N per regimen). Table 32
+   (PDF p.174, printed p.173) confirms the DB's 16.0% (4/25) and 28.6% (4/14)
+   are MMR by Week 24; Overall MMR is 60.0% and 50.0%. The Week 24 values are
+   retained — a fixed timepoint and the pre-existing extraction choice;
+   changing the timepoint after seeing the consequence would be outcome-driven.
+   Sensitivity: under Overall MMR, D4 would not fire (best above RP2D 50.0%
+   vs RP2D 60.0%) and clause (i) would fail on exposure (RP2D AUC 5.262 vs max
+   15.112, 2.87-fold, outside the 2-fold tolerance), yielding not justified
+   under the literal reading (the asciminib DLT window IS stated, so the
+   literal rule would not force indeterminate). The T315I 200 mg BID response
+   42.2% (19/45) is not in Table 32 — different table; secondary row only.
+7. **Avapritinib — no value change.** Table 67 (PDF p.174, printed p.173)
+   observed Day 15 values are arithmetic means ("Data are presented as Mean"),
+   2.6–10% higher than the DB's Table 61 values at 90–400 mg, with no N per
+   regimen and no 30/60 mg rows. Table 61 (the primary PK summary) is retained;
+   shape stays unclear either way. Table 65 (PDF p.166), image-only, matches
+   the DB exactly (300 mg 87.5% N=32; 400 mg 72.7% N=11).
+8. **Amivantamab — no change.** Table 10 (PDF p.65) is cynomolgus monkey TK;
+   the DB holds no human PK from it (rows 6–13 all NULL PK). Correction to
+   Gemini's text: Table 10 is NOT the only numeric Cmax/AUC display — two
+   further monkey TK displays exist (PDF pp.56, 60). No human cross-dose PK
+   table exists.
+9. **Belzutifan — no change.** Single dose 120 mg QD. Note: row 69 (120 BID)
+   carries AUC 42.4 as an "up to" maximum with no Cmax and no N; the analysis
+   counts 2 PK levels for belzutifan. Left as is (pre-existing V1 behaviour);
+   recorded here as an open minor question.
+10. **Revumenib — no change.** Table 62 values match the DB exactly (L-1 7/29,
+    RP2D 22/104, L+1 5/9). Table 67 pooling confirmed; scope note: Arm B spans
+    113–226 mg (not 113–163 mg as Gemini's text states in one place) and Arm C
+    (cobicistat) also feeds the same relative labels. The DB does not impute
+    pooled relative-dose values to absolute regimens (I11).
+11. **Inavolisib — no change.** Table 52 (PDF p.225) is pooled dose-normalized
+    geometric means only; no other dose-specific PK table exists (Table 49 is
+    9 mg by formulation; p.39 steady-state Cmax 69 ng/mL at 9 mg confirmed).
+    Only row 258 (9 mg) carries PK, via adjudication.
+12. **Elranatamab — rules difference, not an error.** Table 68 (PDF p.189) is
+    Week 1 single-dose PK (4 IV + 6 SC cohorts); Table 72 (PDF p.210) is
+    Week 24 PK only at 76 mg. Gemini counts elranatamab (flagged) under its
+    Rule 2 (single-dose substitution). Single-dose PK substitution is NOT
+    adopted into the frozen rules — that would change the frozen rules
+    post-hoc. Under my frozen rules elranatamab stays as the analysis has it
+    (0 PK levels, not evaluable). Also noted: Table 68 prints 50 µg/kg IV
+    AUCtau 0.121, out of sequence vs 0.780 at 30 µg/kg — likely a source typo,
+    not used.
+13. **Epcoritamab — no change.** Table 86 (PDF p.255) is PopPK model-predicted
+    ("Dose Proportionality Assessment Using Final Population Pharmacokinetics
+    Model"; Week 4: 6 regimens; Week 12: 7 regimens, 1.5–60 mg). Not counted
+    (observed PK required). Open minor question: the DB holds one Cmax value
+    at 48 mg (Table 22, steady-state Cmax 10.8 µg/mL at end of Cycle 3,
+    row 213); the analysis counts 0 PK levels because the PK metric requires
+    ≥2 levels carrying it. Gemini also counts 0. No count changes either way.
+14. **Selpercatinib, vorasidenib, sotorasib, zanubrutinib — GPT corrections
+    stand.** Gemini confirms all four; values match Gemini's Table 3 (sotorasib
+    4 PK, vorasidenib 6 PK, selpercatinib 9 PK). Zanubrutinib counting note:
+    Gemini's Table 3 lists "2 obs repeat (160 BID, 320 QD)" — the
+    matched-regimen count (levels with both PK and evaluable response, the ones
+    plotted in its Figure 3). The DB carries 5 Table 64 PK levels (40/80/160
+    QD, 320 QD, 160 BID). The shape (mixed, Cmax fold 7.7×) is computed from
+    the evaluable levels and is the same under either count. No change.
+
+### What Gemini's headline is and is not
+
+Gemini's "primary completeness" (7/25, or 6/25 repeat-dose only) is a different
+endpoint from my primary justification classification (0/25 justified under the
+literal frozen rule, which additionally requires a stated DLT window). The two
+numbers answer different questions. My completeness table's "both ≥2 levels"
+(6/25) is the closest analogue to Gemini's 7/25; the difference is elranatamab
+(single-dose substitution, which my frozen rules do not admit) and the
+mobocertinib 120 mg value (which I void and Gemini leaves unresolved, bounding
+its primary at 7–8/25). Gemini's V1 baseline uses pre-correction numbers (11/25
+PK, 6/25 both, I3 3/1/21); the corrected V1 baseline is 13/25 PK, 7/25 both, I3
+4/1/20 (GPT-corrected V2). Gemini's cited V2 verification files
+(extraction_all25.csv, coverage_all25.csv, SHA manifest, figure code) were not
+in my possession, and its Data Availability statement links to the deleted
+`proceed-kill-timing` repo; the current repo is `dose-decision-repo` and the
+manuscript is not on GitHub.
+
+### Unresolved minor discrepancy
+
+Inter-pass agreement: my validation reports 175/225 fields (77.8%, 9 fields);
+Gemini reports 155/200 (77.5%, 8 fields). The difference is one field per
+program (200 vs 225); which field Gemini omitted is not established from its
+text. My reported number is unchanged.
+
+### Code changes (minimal additions to `analyze.py`)
+
+The overrides mechanism was extended with three helpers — `_clear_pk`
+(voids cmax/auc on a cohort row, keeping response/DLT data), `_set_response`
+(sets orr_pct/n_orr/orr_n), `_insert_row` (inserts a new cohort row) — and a
+`[GEMINI RECONCILIATION]` block that runs after the GPT block, so the
+talquetamab reversal undoes the GPT correction on the same rows.
+`apply_adjudicated_overrides` now returns `(log, gpt_mode, gemini_mode)`.
+The tarlatamab inserts initially used auc_interval `"tau (336h, Q2W)"`, which
+`auc_interval_hours()` does not parse; fixed to `"0-336h (tau, Q2W)"` and
+re-run (exposure fold unchanged, 317.98). The glofitamab interval
+`"504h (tau, Q3W)"` has the same parse problem (pre-existing, V3) and was not
+changed. A stale hardcoded narrative string said vorasidenib's PK and response
+levels "overlap at only one level (50 mg)"; checked against the analysed temp
+DB the overlap is three levels (50, 100, and 200 mg), as the manuscript's
+Table 5 note already says — both strings were corrected and the analysis
+re-run, with no number changing (pre-existing V1-era error, not a Gemini
+finding).
+
+### Manuscript
+
+Version 4. All changed numbers updated (Abstract, Results, Tables 2/3/5,
+Discussion, Limitations); the talquetamab "first classifiable biologic" claim
+removed and transferred to tarlatamab; the ASC4OPT sentence preserved exactly
+as drafted in Version 3 (Discussion, ref [31] Hochhaus 2026). Word count
+recounted: 7,681 (same plain-split method as §17/§18 — plain whitespace split
+excluding headings, blockquotes, and table rows, Introduction through
+Limitations; the 7,261 recorded for Version 3 was counted before the ASC4OPT
+sentence was added to the draft, so the Version 3 draft as it stands with
+that sentence would count 7,324).
