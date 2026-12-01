@@ -970,3 +970,87 @@ excluding headings, blockquotes, and table rows, Introduction through
 Limitations; the 7,261 recorded for Version 3 was counted before the ASC4OPT
 sentence was added to the draft, so the Version 3 draft as it stands with
 that sentence would count 7,324).
+
+## 20. Version 5 follow-up (Q4) addition — 30 November 2026
+
+At the user's direction ("Ok update it"), the manuscript was updated from
+Version 4 to Version 5 by adding the post-approval follow-up evidence to
+the Discussion (Q4 passage), immediately after the ASC4OPT sentence. No
+numbers, classifications, tables, or analysis code changed.
+
+### What was added
+
+Three follow-up cases plus a framing sentence, all in the Discussion
+follow-up passage:
+
+1. **LITESPARK-013 (belzutifan):** randomised phase 2 dose comparison
+   (n=154) of 120 mg vs 200 mg once daily in previously treated
+   clear-cell RCC — ORR 23.7% vs 23.1%, PFS HR 0.94 (95% CI 0.63–1.40),
+   OS HR 1.11 (0.65–1.90); authors concluded the results "further
+   support 120 mg QD as the preferred dose" — the higher dose added
+   nothing. Ref [32] Agarwal et al., *Ann Oncol* 2024;35(12):1148–1156.
+2. **DESTINY-Lung02 (trastuzumab deruxtecan):** randomised phase 2
+   dose-optimisation trial (n=152) of 5.4 vs 6.4 mg/kg every 3 weeks in
+   HER2-mutant NSCLC — confirmed ORR 49.0% vs 56.0%, adjudicated
+   drug-related interstitial lung disease 12.9% vs 28.0%; FDA approved
+   the 5.4 mg/kg dose "in the setting of similar efficacy and reduced
+   toxicity." Ref [33] Goto et al., *J Clin Oncol* 2023;41(31):4852–4863,
+   and ref [34] Mehta et al., FDA approval summary, *Oncologist*
+   2024;29(8):667–676 (source of the approval language).
+3. **Elranatamab:** responders on 76 mg weekly who maintained response
+   were stepped down to every 2 weeks and then every 4 weeks; 26 of 28
+   patients (92.9%) maintained or improved response ≥6 months after the
+   switch to every 4 weeks, and the every-4-week schedule entered the US
+   label on 10 July 2025. Same 76 mg amount, less frequent — not a lower
+   starting dose. Ref [35] Prince et al., *Clin Hematol Int*
+   2026;8(4):21–27.
+4. **Framing sentence:** these are the strongest follow-up evidence in
+   the series — when doses were compared after approval, the higher dose
+   added nothing or added toxicity — but no starting milligram dose was
+   lowered after approval for any of the 25 programs, and the two
+   outstanding dose-comparison trials (adagrasib KRYSTAL-21, 600 vs
+   400 mg twice daily; inavolisib PMR 4718-1, 9 mg vs a lower dose,
+   completing October 2028) have no results yet.
+
+### Framing decision
+
+Only the two randomised comparisons and the labelled elranatamab
+schedule change were added. The weaker follow-up signals were
+deliberately excluded: talquetamab de-escalation (single-arm,
+responder-only, unlabelled), the sotorasib meta-analysis and VA cohort
+(confounded, non-randomised), the avapritinib NAVIGATOR post-hoc
+analysis (confounded), the selpercatinib and pemigatinib single cases,
+and the mobocertinib withdrawal (dose implicated in failure, not a
+lower-dose win). Including them would have weakened the section. The
+ASC4OPT sentence was preserved exactly as drafted.
+
+### Correction found during this update
+
+The brief for this update gave the DESTINY-Lung02 citation as "Goto Y
+et al." That is wrong: the first author is **Koichi Goto (Goto K)**;
+Yasushi Goto is second author (verified against the JCO article page
+and PubMed, PMID 37694347). The reference list uses "Goto K, Goto Y,
+Kubo T, Ninomiya K, Kim SW, Planchard D, et al."
+
+### Renumbering
+
+Four new references inserted in citation order after [31] Hochhaus:
+[32] Agarwal, [33] Goto, [34] Mehta, [35] Prince. The existing
+[32]–[34] shifted to [36] Kitagaki, [37] Ananthakrishnan, [38]
+Glasmacher; the three in-text citations to those entries (PMR risk
+factor, Project Optimus industry evidence, multi-stakeholder consensus)
+were renumbered accordingly. Verified by script: all in-text citation
+numbers 1–38 have a matching reference-list entry, and the [30]–[38]
+mapping was checked entry by entry. `references.md` was updated with
+the four new entries (numbered 35–38 there, topically organised; the
+correspondence to manuscript refs [32]–[35] is recorded in each
+entry's support note and in the verification log).
+
+### Manuscript
+
+Version 5. Word count recounted with the validated method (reproduced
+7,681 on the Version 4 draft before editing): **7,953** (+272 words,
+all in the new Discussion passage). No numbers or classifications
+changed. The ASC4OPT decision (keep as drafted / reframe / leave out)
+remains open with the user; the sentence is preserved exactly as
+drafted.
